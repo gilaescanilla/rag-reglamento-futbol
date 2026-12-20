@@ -1,6 +1,6 @@
 # RAG agéntico sobre el Reglamento de Fútbol (IFAB Laws of the Game)
 
-> 🚧 **Proyecto en desarrollo.** El pipeline funciona de extremo a extremo; la evaluación, la API y el despliegue están en la [hoja de ruta](#hoja-de-ruta).
+> **Proyecto en desarrollo.** El pipeline funciona de extremo a extremo; la evaluación, la API y el despliegue están en la [hoja de ruta](#hoja-de-ruta).
 
 Sistema de *Retrieval-Augmented Generation* que responde preguntas sobre las Reglas de Juego del fútbol en varias temporadas (2010/11 → 2026/27), citando documento y página. Por ejemplo, permite **comparar cómo ha cambiado una regla entre temporadas**:
 
@@ -54,10 +54,10 @@ flowchart TD
 
 ## Decisiones de diseño y trade-offs
 
-- **Chunks de 800 caracteres con overlap de 150 (~19 %).** Una regla suele ocupar uno o pocos párrafos: con 800 caracteres cabe una subsección completa sin diluir el embedding. El overlap evita cortar una frase entre dos chunks. *Trade-off:* no respeta la estructura del documento (Regla 11, apartado 2…); un chunking por secciones sería más preciso.
-- **Filtrado por metadatos según la temporada.** Si la pregunta menciona un año, busca solo en ese PDF (k=10 por temporada). Así, en las preguntas comparativas cada temporada recibe sus propios chunks y una no "tapa" a la otra en el top-k. *Trade-off:* la detección por regex es frágil ("el reglamento actual" no se detecta).
-- **Recall amplio + filtro con LLM** (k=20 → juez de relevancia). Se recupera mucho y se filtra con un LLM, una especie de *reranking* por clasificación binaria. *Trade-off:* hay una llamada a GPT-4o por chunk, lo que encarece la consulta y la hace lenta.
-- **Modelo fuerte para juzgar y modelo barato para generar.** La calidad de las decisiones de control (relevancia, alucinación) es la que más pesa. *Trade-off:* coste.
+- **Chunks de 800 caracteres con overlap de 150 (~19 %).** Una regla suele ocupar uno o pocos párrafos: con 800 caracteres cabe una subsección completa sin diluir el embedding. El overlap evita cortar una frase entre dos chunks. 
+- **Filtrado por metadatos según la temporada.** Si la pregunta menciona un año, busca solo en ese PDF (k=10 por temporada). Así, en las preguntas comparativas cada temporada recibe sus propios chunks y una no "tapa" a la otra en el top-k. 
+- **Recall amplio + filtro con LLM** (k=20 → juez de relevancia). Se recupera mucho y se filtra con un LLM, una especie de *reranking* por clasificación binaria. 
+- **Modelo fuerte para juzgar y modelo barato para generar.** La calidad de las decisiones de control (relevancia, alucinación) es la que más pesa. 
 - **Reescritura de la consulta al inglés.** Los documentos están en inglés y las preguntas en español. Reformular en la terminología del reglamento mejora la similitud semántica cuando la primera búsqueda falla.
 - **Bucles acotados** (`max_intentos_rewrite = 3`) para evitar ciclos infinitos y costes sin control.
 
@@ -66,8 +66,8 @@ flowchart TD
 Requisitos: Python 3.14 y una clave de API de OpenAI.
 
 ```bash
-git clone https://github.com/<tu-usuario>/<repo>.git
-cd <repo>
+git clone https://github.com/gilaescanilla/rag-reglamento-futbol.git
+cd rag-reglamento-futbol
 
 python -m venv .venv
 # Windows:  .venv\Scripts\activate
@@ -96,15 +96,6 @@ pip install -r requirements.txt
 ├── main.py          # Punto de entrada con una consulta de ejemplo
 └── requirements.txt
 ```
-
-## Limitaciones conocidas
-
-- **Rutas absolutas de Windows** en el código. La metadata `source` de Chroma guarda la ruta absoluta y el filtro por temporada depende de ella. Hay que pasar a rutas relativas y configuración por `.env`.
-- **Sin evaluación cuantitativa** todavía: la calidad se ha comprobado a mano con preguntas de ejemplo.
-- **`rewrite_questions` sobrescribe la consulta original** en el estado. Tras una reescritura, los evaluadores juzgan contra la pregunta reformulada y no contra la del usuario.
-- **Un mismo contador** para reintentos de recuperación y de generación, por lo que el presupuesto de reintentos se comparte.
-- **Coste/latencia:** el filtro de relevancia hace hasta 20 llamadas secuenciales a GPT-4o por consulta.
-- Uso de `langchain_community.vectorstores.Chroma`, que está deprecado (hay que migrar a `langchain-chroma`).
 
 ## Hoja de ruta
 
