@@ -1,0 +1,9 @@
+# Python 3.14 (probado con 3.14.6)
+langchain-core==1.5.3
+langchain-community==0.4.2
+langchain-openai==1.4.1
+langchain-text-splitters==1.1.2
+langgraph==1.2.10
+chromadb==1.5.9
+pypdf==6.16.1
+pydantic==2.13.4
