@@ -1,0 +1,23 @@
+# Entornos virtuales
+.venv/
+venv/
+
+# Secretos
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs de ejecuciones locales
+*.log
+
+# Datos y artefactos regenerables (ver README)
+reglamentos/*.pdf
+chroma_db/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
